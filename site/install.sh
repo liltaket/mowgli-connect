@@ -1,7 +1,7 @@
 #!/bin/sh
 # Mowgli Connect: install the remote-access agent on a MowgliNext robot.
 #
-#   curl -fsSL https://bronc.app/install.sh -o install.sh
+#   curl -fsSL https://get.hjorth.dev/install.sh -o install.sh
 #   less install.sh        # read it first
 #   sh install.sh
 #
@@ -22,7 +22,7 @@ set -eu
 unset MC_IMAGE MC_RELAY_URL MC_ROBOT_NAME MC_ALLOW_TELEOP COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROJECT_NAME
 
 DIR="$HOME/mowgli-connect"
-RELAY="https://connect.bronc.app"
+RELAY="https://mow.hjorth.dev"
 OFFICIAL_REPO=ghcr.io/liltaket/mowgli-connect-agent
 IMAGE="$OFFICIAL_REPO:latest"
 SIGNER="liltaket/mowgli-connect"
@@ -849,8 +849,8 @@ if [ "$DNS" = public ]; then
 	use_public=yes
 elif [ "$DNS" = auto ]; then
 	slow=0
-	# A name nobody has asked for before (any *.bronc.app answers), so no cache hides the delay.
-	probe="dns-probe-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ').bronc.app"
+	# A name nobody has asked for before (any *.hjorth.dev answers), so no cache hides the delay.
+	probe="dns-probe-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ').hjorth.dev"
 	for n in "$probe" region1.v2.argotunnel.com; do
 		ms=$(lookup_ms "$n")
 		[ "$ms" -gt "$slow" ] && slow=$ms

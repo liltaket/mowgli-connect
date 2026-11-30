@@ -4,7 +4,7 @@ You are helping the owner of a MowgliNext robot mower install the Mowgli Connect
 can open the robot's own web interface from anywhere. Follow these steps in order. Talk to the
 owner in plain language: they may not know Docker or SSH well.
 
-Homepage: https://bronc.app/
+Homepage: https://get.hjorth.dev/
 Source: https://github.com/liltaket/mowgli-connect
 
 ## Rules
@@ -15,7 +15,7 @@ Source: https://github.com/liltaket/mowgli-connect
 - Do not open ports, change firewall or router settings, or install other software.
 - The remote joystick stays **off** unless the owner clearly says yes after you have explained
   step 2. Never turn it on by yourself.
-- Do not sign in to connect.bronc.app or pair the robot for the owner. Pairing needs their own
+- Do not sign in to mow.hjorth.dev or pair the robot for the owner. Pairing needs their own
   GitHub sign-in; your job ends with handing them the pairing code.
 - Never print, copy or move the contents of the agent's data volume. It holds the robot's
   private key.
@@ -30,7 +30,7 @@ uname -m                     # x86_64 or aarch64 (arm64); others are not support
 docker compose version       # Docker Compose v2 is required
 docker info >/dev/null 2>&1 && echo docker-ok   # fails if the user is not in the docker group
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4006/   # MowgliNext's web interface: 200
-curl -fsS -o /dev/null -w '%{http_code}\n' https://connect.bronc.app/  # internet and relay: 200
+curl -fsS -o /dev/null -w '%{http_code}\n' https://mow.hjorth.dev/  # internet and relay: 200
 ```
 
 If `docker info` fails, tell the owner that their user must be in the `docker` group (or that the
@@ -38,8 +38,8 @@ installer must run with sudo), and ask how they want to proceed.
 
 ## 2. Ask the owner three questions
 
-1. **Robot name.** It is shown on connect.bronc.app and becomes the robot's address, for example
-   `hedgehog` becomes `https://hedgehog.bronc.app` if that name is free. Suggest the robot's
+1. **Robot name.** It is shown on mow.hjorth.dev and becomes the robot's address, for example
+   `hedgehog` becomes `https://hedgehog.hjorth.dev` if that name is free. Suggest the robot's
    hostname. Letters, digits, spaces, `-`, `_` and `.` are allowed.
 2. **Remote joystick.** Explain: "Allowing it lets you drive the mower by hand from the app while
    you are away. Internet delay can make it react late. The mower's emergency stop and obstacle
@@ -54,7 +54,7 @@ installer must run with sudo), and ask how they want to proceed.
 
 ```sh
 cd ~
-curl -fsSL https://bronc.app/install.sh -o install.sh
+curl -fsSL https://get.hjorth.dev/install.sh -o install.sh
 ```
 
 Read `install.sh` and tell the owner in one or two sentences what it does: it writes
@@ -78,7 +78,7 @@ keeps its identity and pairing; say so before you do it.
 The installer ends with a line like `Pairing code:  word-word-word`. Give it to the owner with
 these steps:
 
-1. Open https://connect.bronc.app and sign in with GitHub. Access is invite-only for now.
+1. Open https://mow.hjorth.dev and sign in with GitHub. Access is invite-only for now.
 2. Under "Add a robot", enter the code. Capitals, spaces and dashes do not matter.
 3. Press Open next to the robot.
 
@@ -86,7 +86,7 @@ The code is valid for 15 minutes and works once. The agent shows a new one by it
 `docker logs --tail 20 mowgli-connect`.
 
 If the installer says the robot is already paired, it is linked to an account already. The owner
-can open it from connect.bronc.app, or unlink it there and run the installer again for a new code.
+can open it from mow.hjorth.dev, or unlink it there and run the installer again for a new code.
 
 ## 5. Check that it works
 
@@ -102,7 +102,7 @@ The `hostname=` value is the robot's address. Then check the tunnel from the rob
 curl -s -o /dev/null -w '%{http_code}\n' https://HOSTNAME/_connect/healthz   # 204 = connected
 ```
 
-The first connection usually takes under a minute. connect.bronc.app shows "Setting up
+The first connection usually takes under a minute. mow.hjorth.dev shows "Setting up
 connection" meanwhile, which is normal.
 
 ## Troubleshooting
@@ -126,4 +126,4 @@ sh ~/mowgli-connect/update.sh status                                 # what runs
 cd ~/mowgli-connect && docker compose down -v                        # uninstall (deletes the robot key)
 ```
 
-After uninstalling, the owner should unlink the robot on connect.bronc.app.
+After uninstalling, the owner should unlink the robot on mow.hjorth.dev.

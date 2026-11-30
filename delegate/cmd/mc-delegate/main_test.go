@@ -54,7 +54,7 @@ func TestInitAndRequestNeverPrintTheKey(t *testing.T) {
 	if strings.Contains(all, strings.TrimSpace(string(seed))) {
 		t.Fatal("the private key was printed")
 	}
-	i := strings.Index(all, "https://connect.bronc.app/delegate/authorize?")
+	i := strings.Index(all, "https://mow.hjorth.dev/delegate/authorize?")
 	if i < 0 {
 		t.Fatalf("no consent link: %s", all)
 	}

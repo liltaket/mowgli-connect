@@ -4,22 +4,22 @@ This guide covers installing, updating and removing the Mowgli Connect agent on 
 For the overview see the [README](../README.md).
 
 Mowgli Connect is an invite-only beta, tested on a real mower. Sign-in at
-<https://connect.bronc.app> needs an invitation; using a coding agent? See
-[agents.md](https://bronc.app/agents.md).
+<https://mow.hjorth.dev> needs an invitation; using a coding agent? See
+[agents.md](https://get.hjorth.dev/agents.md).
 
 ## Requirements
 
 - A MowgliNext robot with Docker and Docker Compose v2 (`docker compose`, not `docker-compose`).
 - Internet access from the robot.
 - An amd64 or arm64 CPU (the image `ghcr.io/liltaket/mowgli-connect-agent` is built for both).
-- A GitHub account that has been invited to <https://connect.bronc.app>.
+- A GitHub account that has been invited to <https://mow.hjorth.dev>.
 
 ## Install
 
 Open a shell on the robot (for example over SSH) and run:
 
 ```sh
-curl -fsSL https://bronc.app/install.sh -o install.sh && less install.sh && sh install.sh
+curl -fsSL https://get.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
 ```
 
 This downloads the installer, shows it to you in `less` so you can read it (press `q` to leave and
@@ -49,8 +49,8 @@ again. Change them explicitly with `--name NAME`, `--teleop yes|no` or
 
 ### Pair and open
 
-1. Go to <https://connect.bronc.app> and sign in with GitHub.
-2. Enter the pairing code. The robot gets its own address, such as `https://hedgehog.bronc.app`.
+1. Go to <https://mow.hjorth.dev> and sign in with GitHub.
+2. Enter the pairing code. The robot gets its own address, such as `https://hedgehog.hjorth.dev`.
 3. Press Open. You are logged in to the robot's own GUI.
 
 To see the pairing code again:
@@ -88,7 +88,7 @@ sh ~/mowgli-connect/update.sh
 ```
 
 That is also the command to update by hand. It restarts the agent only when there is a newer
-signed release, which interrupts remote access for a few seconds. connect.bronc.app shows "Update
+signed release, which interrupts remote access for a few seconds. mow.hjorth.dev shows "Update
 available" next to a robot with an older agent. To turn automatic updates on or off, run the
 installer again with `--auto-update yes` or `--auto-update no` (it keeps the robot's identity and
 pairing).
@@ -149,7 +149,7 @@ To deliberately delete the identity volume as well:
 sh install.sh --uninstall --purge --dir "$HOME/mowgli-connect"
 ```
 
-Then unlink the robot on <https://connect.bronc.app> so the address stops working.
+Then unlink the robot on <https://mow.hjorth.dev> so the address stops working.
 You can delete `~/mowgli-connect` after that. Re-running the installer preserves
 existing settings unless an option explicitly changes them. Disable the installer cron
 before transferring update ownership to an Extension Manager; do not run two updaters.
@@ -168,7 +168,7 @@ only on a Compose or user-defined network, so run the agent through `docker comp
 `~/mowgli-connect` and do not start it with a bare `docker run` or on the host network.
 
 **Logs say the relay is unreachable.** The agent cannot reach the relay at `MC_RELAY_URL`
-(<https://connect.bronc.app> for the hosted service). Check the robot's internet connection and DNS.
+(<https://mow.hjorth.dev> for the hosted service). Check the robot's internet connection and DNS.
 If the relay stays unreachable for longer than `MC_MAX_STALE` (10
 minutes by default), remote sessions stop working until it is reachable again. Access on your home
 network is not affected.
