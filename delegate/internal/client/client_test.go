@@ -236,7 +236,7 @@ func TestKeyFiles(t *testing.T) {
 	if _, err := Create(filepath.Join(base, "alias", "keys"), DefaultRelay); err == nil || !strings.Contains(err.Error(), "Git working tree") {
 		t.Fatalf("key reached through a symlink into a repository accepted: %v", err)
 	}
-	for _, bad := range []string{"http://connect.bronc.app", "https://connect.bronc.app/x", "https://a@b", "ftp://x"} {
+	for _, bad := range []string{"http://mow.hjorth.dev", "https://mow.hjorth.dev/x", "https://a@b", "ftp://x"} {
 		if _, err := Create(filepath.Join(base, "r"+strings.NewReplacer("/", "", ":", "").Replace(bad)), bad); err == nil {
 			t.Errorf("relay %q accepted", bad)
 		}
@@ -248,7 +248,7 @@ func TestKeyFiles(t *testing.T) {
 
 func TestConsentURLIsSignedForOneAccount(t *testing.T) {
 	k := testKey()
-	c := &Client{Relay: "https://connect.bronc.app", Key: k, Now: func() time.Time { return time.Unix(1794000000, 0) }}
+	c := &Client{Relay: "https://mow.hjorth.dev", Key: k, Now: func() time.Time { return time.Unix(1794000000, 0) }}
 	u, err := url.Parse(c.ConsentURL("bruno", "gh:120603498", "Claude (T3)", []string{"robots:read", "robots:claim"}, 24*time.Hour))
 	if err != nil || u.Path != "/delegate/authorize" || u.Query().Get("key") != b64.EncodeToString(k.Public().(ed25519.PublicKey)) {
 		t.Fatalf("%v %s", err, u)
@@ -263,7 +263,7 @@ func TestConsentURLIsSignedForOneAccount(t *testing.T) {
 	pb, _ := b64.DecodeString(parts[1])
 	json.Unmarshal(hb, &h)
 	json.Unmarshal(pb, &claims)
-	want := map[string]any{"iss": "mw3am46w5weex4a4", "aud": "https://connect.bronc.app", "account": "bruno", "uid": "gh:120603498", "name": "Claude (T3)",
+	want := map[string]any{"iss": "mw3am46w5weex4a4", "aud": "https://mow.hjorth.dev", "account": "bruno", "uid": "gh:120603498", "name": "Claude (T3)",
 		"scopes": "robots:read robots:claim", "ttl": 86400.0, "iat": 1794000000.0, "exp": 1794001200.0}
 	if h["typ"] != "mc-delegate-request+jwt" || len(claims) != len(want) {
 		t.Fatalf("%v %v", h, claims)

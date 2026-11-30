@@ -96,8 +96,8 @@ PR #2's `robots.simulator` column.
 sequenceDiagram
     participant CLI as mc-delegate (agent's machine)
     participant Browser as Person's browser (signed in)
-    participant Relay as connect.bronc.app
-    participant Robot as <name>.bronc.app (robot agent)
+    participant Relay as mow.hjorth.dev
+    participant Robot as <name>.hjorth.dev (robot agent)
     CLI->>CLI: init: Ed25519 key, file 600 outside any repository
     CLI-->>Browser: prints /delegate/authorize?key=…&req=… (signed: uid, account, name, scopes, ttl)
     Browser->>Relay: GET consent page (no writes)
@@ -126,7 +126,7 @@ the private key.
 GitHub (`GET https://api.github.com/users/<login>`, public) and prints a link:
 
 ```text
-https://connect.bronc.app/delegate/authorize?key=<raw public key, base64url>&req=<signed request>
+https://mow.hjorth.dev/delegate/authorize?key=<raw public key, base64url>&req=<signed request>
 ```
 
 `req` is a compact JWS signed with the delegate key, header
@@ -297,7 +297,7 @@ shown escaped, like everywhere else on the relay's pages.
 | **Stolen agent key** (malware on the machine, a backup, a copied home directory) | The key is useless without a live delegation; a delegation has short expiry, a scope set, a robot set and caps; it can be revoked at once from the robots page or the phone, and a revoked key can never be approved again, so the copy stays useless; every use is in the activity log with its outcome. The worst it can do: read the robot set's status, add robots with codes it knows, rename or unlink robots in the set (when `robots:manage` was granted), and look at those robots read-only. | Until revoked or expired, the thief has exactly the delegation's rights, and a viewer session already open on a robot lasts until that robot's next sync after revocation (normally 3, at most 10 minutes). A thief with the key and the person's browser is the person. |
 | **Leaked signed request** (logs, a proxy, a crash report) | Valid once, for at most 60 seconds, bound to method, URL and body hash. | None beyond the original request. |
 | **Prompt-injected agent** (instructions hidden in a web page, an issue, or a robot's own name or GUI data) | Scopes and the robot set bound what it can do; owner sessions do not exist; unlink is limited to the robot set and needs `robots:manage`; claims are capped; the MCP tools mark robot-supplied text as untrusted data (the robot's answer, its headers reduced to a short media type, stays inside one delimited block) and make claim and unlink a deliberate second step (`confirm: true`); the agent cannot widen or renew its own delegation; the activity log shows `denied` attempts. `confirm` is chosen by the model, not by a person: the human check is Claude Code's own permission prompt for each MCP tool, so do not auto-allow `claim_robot` and `unlink_robot`. | Within its scopes it can do damage: unlink a robot in the set (the robot then needs a new pairing on site), or add a robot whose code an attacker fed it. Do not tick real mowers together with `robots:manage` unless you need to. |
-| **Agent drives the person's browser** (Claude in Chrome, a desktop-control tool) and approves its own consent page or a wider one | The consent page requires a ticked "I started this myself" box and shows the fingerprint; the delegate API cannot approve anything. | An agent that controls a browser signed in to Mowgli Connect can do anything the person can there. Do not give an agent control of a browser profile that is signed in to connect.bronc.app. A WebAuthn confirmation (passkey) on approval would close this; it is a possible later addition. In the app, approving also needs Face ID or the passcode on the phone (2b); an agent that drives the phone itself (for example through screen mirroring) is not stopped by the relay. |
+| **Agent drives the person's browser** (Claude in Chrome, a desktop-control tool) and approves its own consent page or a wider one | The consent page requires a ticked "I started this myself" box and shows the fingerprint; the delegate API cannot approve anything. | An agent that controls a browser signed in to Mowgli Connect can do anything the person can there. Do not give an agent control of a browser profile that is signed in to mow.hjorth.dev. A WebAuthn confirmation (passkey) on approval would close this; it is a possible later addition. In the app, approving also needs Face ID or the passcode on the phone (2b); an agent that drives the phone itself (for example through screen mirroring) is not stopped by the relay. |
 | **Phishing a consent link** (someone sends the person a link with their own key and a convincing name) | The page says that only a link from your own terminal, just now, should be approved, shows a fingerprint to compare, and needs the confirmation box; a link works for 30 minutes at most; scopes are limited and expiry short; the delegation shows under AI agents. | A person who approves a stranger's link gives that stranger the approved rights until they revoke. |
 | **Malicious robot** (a robot an agent added, or a robot in the set) | Its name and data are untrusted text: escaped on the relay's pages, marked as data in the MCP tool output and limited in size. A grant is bound to that robot (`aud`), lives 60 seconds and names the delegate, not the person, so the robot learns nothing it could use elsewhere. The robot can never get the agent's key. Robots the agent added are marked "added by <agent>" on the robots page. | A malicious robot can feed the agent false status, or instructions (see prompt injection), and its GUI could try to phish the person who opens it as owner in a browser. Unlink robots you do not recognise. |
 | **Replay** | Single-use `jti` stored until `exp` + skew, 60-second lifetime, `aud`, `htm`, `htu` and `bdh` bound. Grants are single-use on the robot as before. | None known. |
@@ -322,7 +322,7 @@ revocation commits can still answer; the activity log records it.
 
    ```sh
    cd delegate && go build -o ~/.local/bin/mc-delegate ./cmd/mc-delegate
-   mc-delegate init --relay https://connect.bronc.app
+   mc-delegate init --relay https://mow.hjorth.dev
    mc-delegate request --account <your GitHub login> --name "Claude (T3, laptop)" \
      --scopes robots:read,robots:claim,robots:manage,sessions:readonly --ttl 24h --wait
    ```

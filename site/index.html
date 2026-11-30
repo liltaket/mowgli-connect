@@ -52,7 +52,7 @@
       <h1 id="hero-title">Your mower's own app, from anywhere.</h1>
       <p class="lead">Open your MowgliNext robot's web interface from your phone or computer when you are away from home. No VPN, no port forwarding, no new app. Free.</p>
       <div class="actions">
-        <a class="button primary" href="https://connect.bronc.app">Open your robot</a>
+        <a class="button primary" href="https://mow.hjorth.dev">Open your robot</a>
         <a class="button secondary" href="#install">Install on your robot</a>
       </div>
       <p class="hero-note">Beta, invite-only for now. Read the <a href="#status">status</a> before you install it.</p>
@@ -75,7 +75,7 @@
         <!-- Phone showing the mower's app: a live map where the mower works its way across the lawn -->
         <rect class="art-stroke art-fill" x="300" y="184" width="120" height="186" rx="16"/>
         <rect class="art-fog" x="312" y="200" width="96" height="20" rx="6"/>
-        <text class="art-label art-url" x="360" y="214" text-anchor="middle">hedgehog.bronc.app</text>
+        <text class="art-label art-url" x="360" y="214" text-anchor="middle">hedgehog.hjorth.dev</text>
         <rect class="art-lawn" x="312" y="228" width="96" height="104" rx="8"/>
         <path class="art-stripes" d="M322 242h76v14h-76v14h76v14h-76v14h40"/>
         <path class="art-path art-live" d="M322 242h76v14h-76v14h76v14h-76v14h40" stroke-width="1.8"/>
@@ -101,7 +101,7 @@
         </li>
         <li>
           <h3>Pair it with your account</h3>
-          <p>Sign in at connect.bronc.app with GitHub and enter the code. The robot gets its own address, such as <code>hedgehog.bronc.app</code>, and is linked to you.</p>
+          <p>Sign in at mow.hjorth.dev with GitHub and enter the code. The robot gets its own address, such as <code>hedgehog.hjorth.dev</code>, and is linked to you.</p>
         </li>
         <li>
           <h3>Open your robot</h3>
@@ -142,7 +142,7 @@
             <h3>Run the installer on the robot</h3>
             <p>Open a shell on the robot, for example over SSH, and run the command below. It downloads the script and shows it to you in <code>less</code> first (press <code>q</code> to continue) before it runs. The installer asks for a robot name, whether to allow the remote joystick (default no, recommended) and whether to install updates automatically (default yes), starts the container and prints a pairing code.</p>
             <div class="cmd">
-              <pre><code id="cmd">curl -fsSL https://bronc.app/install.sh -o install.sh && less install.sh && sh install.sh</code></pre>
+              <pre><code id="cmd">curl -fsSL https://get.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh</code></pre>
               <div class="cmd-bar">
                 <button type="button" class="copy" data-copy="cmd">
                   <span class="copy-icons" aria-hidden="true"><svg class="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
@@ -154,7 +154,7 @@
           </li>
           <li>
             <h3>Pair the robot</h3>
-            <p>Go to <a href="https://connect.bronc.app">connect.bronc.app</a>, sign in with GitHub (invite-only for now) and enter the pairing code. The robot gets its own address, such as <code>https://hedgehog.bronc.app</code>.</p>
+            <p>Go to <a href="https://mow.hjorth.dev">mow.hjorth.dev</a>, sign in with GitHub (invite-only for now) and enter the pairing code. The robot gets its own address, such as <code>https://hedgehog.hjorth.dev</code>.</p>
           </li>
           <li>
             <h3>Open it</h3>
@@ -171,7 +171,7 @@
 
 Robot: ssh <span class="ph">user@my-robot.local</span>
 
-Follow the guide at https://bronc.app/agents.md step by step. Ask me before you change anything outside ~/mowgli-connect, ask me whether to allow the remote joystick, and give me the pairing code when you are done.</code></pre>
+Follow the guide at https://get.hjorth.dev/agents.md step by step. Ask me before you change anything outside ~/mowgli-connect, ask me whether to allow the remote joystick, and give me the pairing code when you are done.</code></pre>
             <div class="cmd-bar">
               <button type="button" class="copy" data-copy="agent-prompt">
                 <span class="copy-icons" aria-hidden="true"><svg class="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><svg class="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
@@ -185,14 +185,14 @@ Follow the guide at https://bronc.app/agents.md step by step. Ask me before you 
             <li>It keeps the joystick off unless you say yes.</li>
             <li>It does not touch MowgliNext, your router or your firewall.</li>
           </ul>
-          <p class="muted small">Read exactly what the agent is told: <a href="agents.md">agents.md</a>. When it is done, sign in at <a href="https://connect.bronc.app">connect.bronc.app</a> and enter the code, as in step 2 of the other tab.</p>
+          <p class="muted small">Read exactly what the agent is told: <a href="agents.md">agents.md</a>. When it is done, sign in at <a href="https://mow.hjorth.dev">mow.hjorth.dev</a> and enter the code, as in step 2 of the other tab.</p>
         </div>
         <div class="install-more">
           <dl>
             <dt>Update</dt>
             <dd><code>sh ~/mowgli-connect/update.sh</code> (signed releases only; installed earlier? run the installer again)</dd>
             <dt>Uninstall</dt>
-            <dd><code>cd ~/mowgli-connect &amp;&amp; docker compose down -v</code>, then unlink the robot on connect.bronc.app.</dd>
+            <dd><code>cd ~/mowgli-connect &amp;&amp; docker compose down -v</code>, then unlink the robot on mow.hjorth.dev.</dd>
             <dt>Pairing code again</dt>
             <dd><code>docker logs mowgli-connect</code></dd>
           </dl>

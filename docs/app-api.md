@@ -20,7 +20,7 @@ grant and the same session on the robot as a browser does.
    would need App Attest, a possible later addition), so a person who approves a sign-in in some
    other app's own web view is trusting that app.
 3. **Nothing is issued without the person seeing it.** Every sign-in shows a consent page naming
-   the device, and every device is listed under "Devices" on connect.bronc.app with a Sign out
+   the device, and every device is listed under "Devices" on mow.hjorth.dev with a Sign out
    button.
 4. **Same rules as the web.** Invitations, guests (people a robot is shared with), robot limits,
    the owner/operator/viewer roles, admin removal and "Sign everyone out" apply to the app
@@ -34,12 +34,12 @@ grant and the same session on the robot as a browser does.
 sequenceDiagram
     participant App as iOS app
     participant Web as ASWebAuthenticationSession
-    participant Relay as connect.bronc.app
-    participant Robot as <name>.bronc.app (agent)
+    participant Relay as mow.hjorth.dev
+    participant Robot as <name>.hjorth.dev (agent)
     App->>App: Secure Enclave P-256 key, PKCE verifier, state
     App->>Web: /app/authorize?... (challenge, key thumbprint, device name)
     Web->>Relay: GitHub sign-in if needed, consent page
-    Relay-->>Web: 303 https://connect.bronc.app/app/callback?code&state
+    Relay-->>Web: 303 https://mow.hjorth.dev/app/callback?code&state
     Web-->>App: callback (only this app, via associated domains)
     App->>Relay: POST /v1/app/token (code, verifier, public key), signed with the key
     Relay-->>App: device id
@@ -91,7 +91,7 @@ Every app call carries `Authorization: MC-Device <jws>`: a compact JWS, header
 | Claim | Value |
 |---|---|
 | `iss` | the device id (key thumbprint) |
-| `aud` | the relay origin, e.g. `https://connect.bronc.app` |
+| `aud` | the relay origin, e.g. `https://mow.hjorth.dev` |
 | `htm`, `htu` | the HTTP method and the relay origin + path (no query) |
 | `iat`, `exp` | seconds; `exp - iat` at most 60 |
 | `jti` | random, 22 to 128 characters, never reused |

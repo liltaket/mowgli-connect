@@ -71,12 +71,13 @@ Out of scope: vulnerabilities in MowgliNext itself, in Cloudflare or GitHub, and
   time. The relay cannot enable it. "Off" means no manual driving: owners can still start, stop and
   pause mowing and use the GUI's other controls remotely. Emergency stop, collision handling and the
   firmware watchdog stay on the robot.
-- The relay (`connect.bronc.app`) and the robots (`*.bronc.app`) share one site. Robots cannot set
-  cookies for the whole zone through the agent (it makes app cookies host-only), but a robot whose
-  owner controls its tunnel fully could, so a visit to someone else's robot page can at worst flood
-  your browser with cookies until you clear them; sign-in and pairing use their own checks, not
-  cookies, against such pages. Robot hostnames are never cached by Cloudflare, and a released name
-  rests for 90 days before another robot can take it.
+- The relay (`mow.hjorth.dev`) and the robots (`*.hjorth.dev`) share one site, as does anything
+  else served under `hjorth.dev`. Robots cannot set cookies for the whole zone through the agent
+  (it makes app cookies host-only), but a robot whose owner controls its tunnel fully could, so a
+  visit to someone else's robot page can at worst flood your browser with cookies until you clear
+  them; sign-in and pairing use their own checks, not cookies, against such pages. Robot hostnames
+  are never cached by Cloudflare, and a released name rests for 90 days before another robot can
+  take it.
 - Who may sign in is decided by GitHub **id**, never by login: the admin (`ADMIN_GITHUB_IDS`) and
   the people they invite from the relay's admin page, who may own robots, and guests, who may only
   open robots their owners shared with them. Removing someone ends their relay sessions at once;

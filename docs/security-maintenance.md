@@ -34,7 +34,7 @@ public code, public review records and one maintainer:
 | --- | --- | --- | --- |
 | GitHub account, repository, and any token with `repo`/`workflow` scope | Phishing, a stolen token, a hijacked coding agent | A signed agent image that every robot with automatic updates installs the next night | Rulesets for `main` and `agent-v*` tags, passkeys, no broad tokens near agents, Rekor monitoring (below) |
 | Cloudflare account and its API tokens | Same | The relay: owner of every robot, through the GUI | Passkeys, one narrow token per job, no copies on disk, audit log review |
-| The domain `bronc.app` (registrar account, DNS, renewal) | Expiry, registrar account takeover, DNS change | Before signed relay answers: the same as the relay. Now: downtime for remote access, and new installs (the installer is served from the same domain) | Signed relay answers with the key pinned on the robot. Also renew well ahead, auto-renew, a registrar passkey and lock, DNSSEC, CAA and certificate transparency monitoring. Moving to another domain: see below |
+| The domain `hjorth.dev` (registrar account, DNS, renewal) | Expiry, registrar account takeover, DNS change | Before signed relay answers: the same as the relay. Now: downtime for remote access, and new installs (the installer is served from the same domain) | Signed relay answers with the key pinned on the robot. Also renew well ahead, auto-renew, a registrar passkey and lock, DNSSEC, CAA and certificate transparency monitoring. Moving to another domain: see below |
 | Email accounts that can reset the three above | Same | Whatever they can reset | Passkeys, recovery codes kept offline |
 | The maintainer's machine | Malware, a malicious dependency's install script, a coding agent | Every token stored on it | Tokens in a store that needs a person to unlock it, agents sandboxed without access to them |
 | Dependencies, base images, Actions | A malicious release upstream | Code in the relay deploy, the agent image or the release workflow | Pins and lockfiles, a 7-day cooldown, `--ignore-scripts`, review of updates that touch the build |
@@ -114,7 +114,10 @@ Robots pin the relay's key, not its domain ([protocol.md](protocol.md#signed-ans
 so the relay can move without anyone touching a robot:
 
 1. Add the new domain as a zone in the relay's Cloudflare account. Give the relay's
-   `CF_API_TOKEN` DNS Edit on it.
+   `CF_API_TOKEN` DNS Edit on it. Recreate the old zone's setup there: a proxied wildcard `AAAA`
+   record `*` to `100::` (the installer times a lookup of a random name), the cache bypass rule for
+   robot hostnames ([relay/README.md](../relay/README.md)) and the rate limit on the relay's
+   hostname.
 2. Check that every robot can follow. The admin page ("Robot agents") should show all of them on an
    agent with signed answers, and seen in the last hour. A robot pins the relay's key at its first
    signed answer after the relay is deployed with this change.
