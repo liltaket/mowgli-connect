@@ -6,7 +6,7 @@ Secure remote access to your MowgliNext robot mower's
 existing web GUI from anywhere, on a phone or a computer. No VPN, no Tailscale, no port
 forwarding. Free.
 
-Project site: <https://get.hjorth.dev/>
+Project site: <https://mow.hjorth.dev/about>
 
 > **Status: beta, invite-only.** Runs on a real MowgliNext mower (Raspberry Pi, arm64) through real
 > Cloudflare, used from a phone on 5G and from a computer, including the remote joystick, and
@@ -39,7 +39,7 @@ Requirements: a MowgliNext robot with Docker and Docker Compose v2, internet acc
 1. **Install.** On the robot, run:
 
    ```sh
-   curl -fsSL https://get.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
+   curl -fsSL https://mow.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
    ```
 
    The installer asks for the robot name, whether to allow the remote joystick (default no,
@@ -47,7 +47,7 @@ Requirements: a MowgliNext robot with Docker and Docker Compose v2, internet acc
    agent image's signature, starts the container and prints a pairing code.
 
    Using a coding agent such as Claude Code or Codex? Point it at the
-   [agent install guide](https://get.hjorth.dev/agents.md); it follows the
+   [agent install guide](https://mow.hjorth.dev/agents.md); it follows the
    same steps, asks you the same questions and hands you the pairing code.
 2. **Pair.** Go to <https://mow.hjorth.dev>, sign in with GitHub and enter the code.
 3. **Open.** Press Open next to your robot.

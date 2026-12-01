@@ -7,6 +7,7 @@ import { alert, checkHealth } from "./alerts";
 import { appleAppSiteAssociation, DEVICE_IDLE_SECONDS, handleAppApi } from "./appApi";
 import { cleanupStatements, handleDelegateApi } from "./delegation";
 import { createProvisioner } from "./provisioner";
+import { serveSite } from "./site";
 import { sealStoredTokens } from "./tokenSeal";
 import { refreshLatestAgent } from "./updates";
 import { json, registerRobot, reportHostname, robotSelf } from "./robotApi";
@@ -75,6 +76,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (icon && request.method === "GET") {
     return new Response(icon.body, { headers: { ...SECURITY_HEADERS, "Content-Type": icon.type, "Cache-Control": "public, max-age=86400" } });
   }
+
+  const site = await serveSite(request, env, url);
+  if (site) return site;
 
   if (ROBOT_API.has(url.pathname)) return robotApi(request, env, url);
   const app = await handleAppApi(request, env, url);

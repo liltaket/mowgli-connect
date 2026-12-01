@@ -5,7 +5,7 @@ For the overview see the [README](../README.md).
 
 Mowgli Connect is an invite-only beta, tested on a real mower. Sign-in at
 <https://mow.hjorth.dev> needs an invitation; using a coding agent? See
-[agents.md](https://get.hjorth.dev/agents.md).
+[agents.md](https://mow.hjorth.dev/agents.md).
 
 ## Requirements
 
@@ -19,7 +19,7 @@ Mowgli Connect is an invite-only beta, tested on a real mower. Sign-in at
 Open a shell on the robot (for example over SSH) and run:
 
 ```sh
-curl -fsSL https://get.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
+curl -fsSL https://mow.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
 ```
 
 This downloads the installer, shows it to you in `less` so you can read it (press `q` to leave and

@@ -3,7 +3,7 @@
 > Free remote access to a MowgliNext robot mower's own web interface, through Cloudflare Tunnel,
 > with GitHub sign-in at https://mow.hjorth.dev. No VPN or port forwarding.
 
-- [Install guide for AI agents](https://get.hjorth.dev/agents.md): step by step, with the rules an agent must follow on the robot.
-- [Installer script](https://get.hjorth.dev/install.sh)
+- [Install guide for AI agents](https://mow.hjorth.dev/agents.md): step by step, with the rules an agent must follow on the robot.
+- [Installer script](https://mow.hjorth.dev/install.sh)
 - [Install guide for people](https://github.com/liltaket/mowgli-connect/blob/main/docs/install.md)
 - [Source code](https://github.com/liltaket/mowgli-connect)

@@ -9,6 +9,10 @@
   // Serve the relay on its own custom domain (must match RELAY_ORIGIN), e.g.:
   // "routes": [{ "pattern": "connect.example.com", "custom_domain": true }],
 
+  // Optional: also serve the project site and the robot installer (../site) from the relay, at
+  // /about and /install.sh (src/site.ts). Edit the addresses in site/ for your own relay first.
+  // "assets": { "directory": "../site", "binding": "SITE", "run_worker_first": true, "html_handling": "none" },
+
   "d1_databases": [
     {
       "binding": "DB",
