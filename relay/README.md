@@ -7,7 +7,7 @@ The binding contract with the robot agent is [`../docs/protocol.md`](../docs/pro
 implementation follows it as written; deviations and gaps are listed under
 [Protocol notes](#protocol-notes-gaps-and-extensions).
 
-**Status: beta.** The hosted relay runs at <https://connect.bronc.app>. All IDs in `wrangler.jsonc`
+**Status: beta.** The hosted relay runs at <https://mow.hjorth.dev>. All IDs in `wrangler.jsonc`
 are placeholders; keep your own deployment config in a gitignored file (the hosted one uses
 `wrangler.prod.jsonc`).
 
@@ -91,7 +91,16 @@ Certificate Manager for deeper names. (General Cloudflare behaviour, not checked
    hostname can later belong to someone else, so Cloudflare must not keep responses for robot
    hostnames. Add a Cache Rule (Caching > Cache Rules, free plan) for the robot zone: expression
    `(http.host ne "<apex>" and http.host ne "www.<apex>")` (or whatever covers the robot
-   hostnames only), action "Bypass cache". The hosted relay has this rule for `bronc.app`.
+   hostnames only), action "Bypass cache". The hosted relay has this rule for `hjorth.dev`.
+
+### Project site and installer (optional)
+
+The relay can serve `../site` itself: `/about` (the project page), `/install.sh`, `/agents.md`,
+`/llms.txt` and `/.well-known/security.txt`, and nothing else from the folder (`src/site.ts`). Turn
+it on with the `assets` line in `wrangler.jsonc`; without it those paths are 404. The files name the
+hosted relay, so edit `site/` for your own first (and `RELAY` in `install.sh`, or pass `--relay`).
+A change to `site/` is published by the next deploy. The hosted relay serves them from
+<https://mow.hjorth.dev/about>.
 
 ### Local development
 

@@ -19,7 +19,7 @@ import (
 var b64 = base64.RawURLEncoding
 
 // DefaultRelay is the hosted relay.
-const DefaultRelay = "https://connect.bronc.app"
+const DefaultRelay = "https://mow.hjorth.dev"
 
 // Profile is one delegate identity: a key file and its settings, in a directory of its own.
 type Profile struct {

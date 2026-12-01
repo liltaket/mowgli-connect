@@ -6,7 +6,7 @@ Secure remote access to your MowgliNext robot mower's
 existing web GUI from anywhere, on a phone or a computer. No VPN, no Tailscale, no port
 forwarding. Free.
 
-Project site: <https://bronc.app/>
+Project site: <https://mow.hjorth.dev/about>
 
 > **Status: beta, invite-only.** Runs on a real MowgliNext mower (Raspberry Pi, arm64) through real
 > Cloudflare, used from a phone on 5G and from a computer, including the remote joystick, and
@@ -24,8 +24,8 @@ Project site: <https://bronc.app/>
 
 A small agent container runs on the robot next to MowgliNext, as its own Docker Compose project in
 `~/mowgli-connect`. It does not modify MowgliNext and is not touched by MowgliNext updates. You sign
-in at <https://connect.bronc.app> with GitHub, enter the pairing code the agent prints, and the
-robot gets its own address such as `https://hedgehog.bronc.app`. Pressing Open logs you in to the
+in at <https://mow.hjorth.dev> with GitHub, enter the pairing code the agent prints, and the
+robot gets its own address such as `https://hedgehog.hjorth.dev`. Pressing Open logs you in to the
 robot's own GUI.
 
 Your data goes browser, Cloudflare Tunnel, agent on the robot, MowgliNext GUI. The relay (a
@@ -39,7 +39,7 @@ Requirements: a MowgliNext robot with Docker and Docker Compose v2, internet acc
 1. **Install.** On the robot, run:
 
    ```sh
-   curl -fsSL https://bronc.app/install.sh -o install.sh && less install.sh && sh install.sh
+   curl -fsSL https://mow.hjorth.dev/install.sh -o install.sh && less install.sh && sh install.sh
    ```
 
    The installer asks for the robot name, whether to allow the remote joystick (default no,
@@ -47,9 +47,9 @@ Requirements: a MowgliNext robot with Docker and Docker Compose v2, internet acc
    agent image's signature, starts the container and prints a pairing code.
 
    Using a coding agent such as Claude Code or Codex? Point it at the
-   [agent install guide](https://bronc.app/agents.md); it follows the
+   [agent install guide](https://mow.hjorth.dev/agents.md); it follows the
    same steps, asks you the same questions and hands you the pairing code.
-2. **Pair.** Go to <https://connect.bronc.app>, sign in with GitHub and enter the code.
+2. **Pair.** Go to <https://mow.hjorth.dev>, sign in with GitHub and enter the code.
 3. **Open.** Press Open next to your robot.
 4. **Share (optional).** Under Manage → Share, add someone by GitHub username as "View only" or
    "Can control" (runs the mower, no settings). They sign in with their own GitHub account; see
@@ -72,7 +72,7 @@ Installed before signed updates (no `update.sh` in `~/mowgli-connect`)? Run the 
 cd ~/mowgli-connect && docker compose down -v
 ```
 
-Then unlink the robot on connect.bronc.app.
+Then unlink the robot on mow.hjorth.dev.
 
 Full guide with troubleshooting: [docs/install.md](docs/install.md).
 

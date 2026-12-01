@@ -192,7 +192,7 @@ t_compose_file() {
 			check "compose ($dns): the generated project is valid" eq "$?" 0
 			check "compose ($dns): image from .env" contains "$T/config.json" "\"image\": \"$REPO@$D1\""
 			check "compose ($dns): quoted name from .env" contains "$T/config.json" '"MC_ROBOT_NAME": "Hedge hog"'
-			check "compose ($dns): relay from .env" contains "$T/config.json" '"MC_RELAY_URL": "https://connect.bronc.app"'
+			check "compose ($dns): relay from .env" contains "$T/config.json" '"MC_RELAY_URL": "https://mow.hjorth.dev"'
 			check "compose ($dns): teleop from .env" contains "$T/config.json" '"MC_ALLOW_TELEOP": "false"'
 			if [ $dns = public ]; then
 				check "compose (public): public resolvers" contains "$T/config.json" '"1.1.1.1"'
@@ -846,7 +846,7 @@ t_legacy_migration() {
 	setup legacy
 	mkdir -p "$DIR"
 	# An install from before signed updates: unverified :latest and the old pull job.
-	printf "MC_RELAY_URL='https://connect.bronc.app'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
+	printf "MC_RELAY_URL='https://mow.hjorth.dev'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
 	echo "17 3 * * * cd '$DIR' && '/usr/bin/docker' compose pull -q && '/usr/bin/docker' compose up -d >/dev/null 2>&1 # mowgli-connect auto-update" >"$FAKE/crontab"
 	echo "$REPO:latest" >"$FAKE/running"
 	publish "$D1" # not signed yet
@@ -863,7 +863,7 @@ t_legacy_migration() {
 	legacy=sha256:$(printf '%064d' 9)
 	setup legacy-broken-first
 	mkdir -p "$DIR"
-	printf "MC_RELAY_URL='https://connect.bronc.app'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
+	printf "MC_RELAY_URL='https://mow.hjorth.dev'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
 	echo "$REPO:latest" >"$FAKE/running"
 	printf 'ghcr.io/other/image@%s\n%s@%s\n' "$D3" "$REPO" "$legacy" >"$FAKE/repodigests"
 	publish "$D1"
@@ -919,7 +919,7 @@ t_legacy_migration() {
 	# Without a digest of the old image there is no way back (documented).
 	setup legacy-no-digest
 	mkdir -p "$DIR"
-	printf "MC_RELAY_URL='https://connect.bronc.app'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
+	printf "MC_RELAY_URL='https://mow.hjorth.dev'\nMC_ROBOT_NAME='test'\nMC_ALLOW_TELEOP=false\nMC_IMAGE='%s:latest'\n" "$REPO" >"$DIR/.env"
 	echo "$REPO:latest" >"$FAKE/running"
 	publish "$D1"
 	sign "$D1" "$SAN_MAIN"
