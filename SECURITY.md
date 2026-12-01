@@ -37,7 +37,7 @@ channel.
   container's privileges, which are meant to stop a compromised tunnel from reaching the home
   network, the robot's other services or the robot OS.
 - The published agent image `ghcr.io/liltaket/mowgli-connect-agent` and the installer
-  (`site/install.sh`).
+  (`site/install.sh`), and the project site the relay serves them from (`/about`).
 
 Out of scope: vulnerabilities in MowgliNext itself, in Cloudflare or GitHub, and the test tools in
 `sim/` (not for production).
@@ -47,6 +47,9 @@ Out of scope: vulnerabilities in MowgliNext itself, in Cloudflare or GitHub, and
 - The **relay and its Cloudflare account are the root of trust.** The relay decides who may open a
   robot, and the Cloudflare account owns the tunnels. Cloudflare also ends TLS for the tunnel, so it
   can see the traffic.
+- **So is the installer.** The relay serves `install.sh` and the project site, so whoever can
+  deploy the relay, as well as whoever controls this repository, can change the script a new robot
+  runs. Read it before you run it; the same file is `site/install.sh` here.
 - **The relay's domain is not.** The relay signs its answers to robots, and each robot pins the
   relay's key at its first signed answer. Whoever controls the domain (its registration, renewal or
   DNS) or a certificate for it can therefore stop robots from reaching the relay, but cannot hand

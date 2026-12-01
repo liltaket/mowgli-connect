@@ -1,5 +1,6 @@
 export interface RelayEnv {
   DB: D1Database;
+  SITE?: Fetcher; // static assets of ../site: the relay then serves the project site and installer
 
   // Plain vars
   RELAY_ORIGIN: string;

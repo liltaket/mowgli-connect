@@ -54,7 +54,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store",
 };
 
-export const HOMEPAGE = "https://get.hjorth.dev/";
+export const HOMEPAGE = "https://mow.hjorth.dev/about";
 
 export const MARK = markSvg("mark");
 

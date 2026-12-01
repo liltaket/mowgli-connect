@@ -1,7 +1,7 @@
 #!/bin/sh
 # Mowgli Connect: install the remote-access agent on a MowgliNext robot.
 #
-#   curl -fsSL https://get.hjorth.dev/install.sh -o install.sh
+#   curl -fsSL https://mow.hjorth.dev/install.sh -o install.sh
 #   less install.sh        # read it first
 #   sh install.sh
 #
