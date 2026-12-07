@@ -292,7 +292,7 @@ func TestWebSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	big := make([]byte, 2<<20) // a large binary frame, like a full occupancy grid
+	big := make([]byte, 512<<10) // a large binary frame (the browser's own messages are small)
 	big[0] = 0x82
 	if err := c.WriteMessage(websocket.BinaryMessage, big); err != nil {
 		t.Fatal(err)
@@ -478,5 +478,63 @@ func TestEpochBumpEndsEarlierSessionsAndGrants(t *testing.T) {
 	}
 	if t3, _ := f.login(f.grant(func(c map[string]any) { c["epoch"] = f.state.Epoch })); t3 == "" {
 		t.Fatal("a fresh grant at the new epoch was refused")
+	}
+}
+
+// An upgrade gorilla does not recognise must not reach the reverse proxy, which would switch
+// protocols anyway and pipe a socket that skips the WebSocket policy and the session re-check.
+func TestOddUpgradeIsRefused(t *testing.T) {
+	f := newFixture(t, MowgliPolicy{})
+	tok, _ := f.login(f.grant(nil))
+	resp := f.req("GET", "/api/mowglinext/publish/cmd_vel", map[string]string{
+		"Cookie": cookie(tok), "Connection": "x y, Upgrade", "Upgrade": "websocket",
+		"Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Origin": "https://" + testHost,
+	}, "")
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("odd upgrade: status %d, want 400", resp.StatusCode)
+	}
+}
+
+func TestBrowserMessagesAreLimited(t *testing.T) {
+	f := newFixture(t, MowgliPolicy{})
+	tok, _ := f.login(f.grant(nil))
+	c, _, err := f.dialWS("/api/mowglinext/multiplex", tok, "https://"+testHost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_ = c.WriteMessage(websocket.BinaryMessage, make([]byte, wsMaxClientMessage+1))
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, _, err := c.ReadMessage(); err == nil {
+		t.Fatal("an oversized browser message was relayed")
+	}
+}
+
+func TestSessionsPerMemberAreCapped(t *testing.T) {
+	f := newFixture(t, MowgliPolicy{})
+	var toks []string
+	for i := 0; i < maxSessionsPerMember+1; i++ {
+		tok, code := f.login(f.grant(func(c map[string]any) { c["sub"], c["role"] = "gh:2", RoleViewer }))
+		if tok == "" {
+			t.Fatalf("viewer login %d failed: %d", i, code)
+		}
+		toks = append(toks, tok)
+	}
+	f.gw.mu.Lock()
+	n := 0
+	for _, s := range f.gw.sessions {
+		if s.sub == "gh:2" {
+			n++
+		}
+	}
+	f.gw.mu.Unlock()
+	if n != maxSessionsPerMember {
+		t.Fatalf("viewer holds %d sessions, want %d", n, maxSessionsPerMember)
+	}
+	if resp := f.req("GET", "/", map[string]string{"Cookie": cookie(toks[len(toks)-1])}, ""); resp.StatusCode != 200 {
+		t.Fatalf("newest viewer session refused: %d", resp.StatusCode)
+	}
+	if tok, code := f.login(f.grant(nil)); tok == "" {
+		t.Fatalf("owner locked out: %d", code)
 	}
 }

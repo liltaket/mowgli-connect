@@ -15,6 +15,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"path"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -25,13 +26,16 @@ import (
 )
 
 const (
-	CookieName     = "__Host-mc_session"
-	SessionTTL     = 12 * time.Hour
-	GrantMaxTTL    = 60 * time.Second
-	ClockSkew      = 30 * time.Second
-	maxSessions    = 1024
-	maxGrantIDs    = 4096 // consumed grants remembered at once (each for ~90 s)
-	reservedPrefix = "/_connect/"
+	CookieName  = "__Host-mc_session"
+	SessionTTL  = 12 * time.Hour
+	GrantMaxTTL = 60 * time.Second
+	ClockSkew   = 30 * time.Second
+	maxSessions = 1024
+	// Sessions one member may hold at once; the oldest goes when a new one would pass it, so one
+	// member (a guest with a script) cannot fill the table and lock everyone else out.
+	maxSessionsPerMember = 16
+	maxGrantIDs          = 4096 // consumed grants remembered at once (each for ~90 s)
+	reservedPrefix       = "/_connect/"
 )
 
 // State is the robot's authorization snapshot from the relay (GET /v1/robots/self).
@@ -259,6 +263,13 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		role = g.effectiveRole(sess)
 	}
 	isWS := websocket.IsWebSocketUpgrade(r)
+	if !isWS && r.Header.Get("Upgrade") != "" {
+		// The reverse proxy would still switch protocols on an upgrade that gorilla does not
+		// recognise (for example "Connection: x y, Upgrade"), and the socket would then skip the
+		// WebSocket policy, the Origin check and the periodic re-check of the session.
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_upgrade"})
+		return
+	}
 	if role == "" {
 		if r.Method == http.MethodGet && !isWS && strings.Contains(r.Header.Get("Accept"), "text/html") {
 			http.Redirect(w, r, g.loginURL(st), http.StatusFound)
@@ -408,6 +419,7 @@ func (g *Gateway) redeemGrant(token string) (string, *session, error) {
 	}
 	g.jtis[c.Jti] = exp.Add(ClockSkew)
 	g.purgeLocked()
+	g.evictOldestOfLocked(c.Sub, maxSessionsPerMember-1)
 	if len(g.sessions) >= maxSessions {
 		return "", nil, grantError("too many sessions")
 	}
@@ -419,6 +431,23 @@ func (g *Gateway) redeemGrant(token string) (string, *session, error) {
 		return "", nil, grantError("cannot record session: " + err.Error())
 	}
 	return tok, s, nil
+}
+
+// evictOldestOfLocked removes sub's sessions that expire first until at most keep are left.
+func (g *Gateway) evictOldestOfLocked(sub string, keep int) {
+	var own []*session
+	for _, s := range g.sessions {
+		if s.sub == sub {
+			own = append(own, s)
+		}
+	}
+	if len(own) <= keep {
+		return
+	}
+	sort.Slice(own, func(i, j int) bool { return own[i].expires.Before(own[j].expires) })
+	for _, s := range own[:len(own)-keep] {
+		delete(g.sessions, s.key)
+	}
 }
 
 // resync runs cfg.Resync unless it ran recently; it reports whether it ran.
