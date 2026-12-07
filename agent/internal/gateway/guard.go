@@ -156,19 +156,24 @@ func (m *MowgliGuard) Deny(r *http.Request) string {
 	return ""
 }
 
+// maxGuardBody is how much of a body setsKey checks; the GUI's own requests are far smaller.
+const maxGuardBody = 1 << 20
+
 // setsKey reports whether a JSON object body sets key, and puts the body back for the proxy.
 // The GUI decodes it with the same encoding/json, so both see the same keys.
 func setsKey(r *http.Request, key string) bool {
 	if r.Body == nil {
 		return false
 	}
-	b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	b, err := io.ReadAll(io.LimitReader(r.Body, maxGuardBody+1))
 	r.Body = struct {
 		io.Reader
 		io.Closer
 	}{io.MultiReader(bytes.NewReader(b), r.Body), r.Body}
-	if err != nil {
-		return true // unreadable: refuse rather than guess
+	if err != nil || len(b) > maxGuardBody {
+		// Unreadable, or longer than what is checked: the GUI would decode the rest too, so a key
+		// after the first maxGuardBody bytes would get through. Refuse rather than guess.
+		return true
 	}
 	var body map[string]json.RawMessage
 	if json.Unmarshal(b, &body) != nil {

@@ -93,14 +93,16 @@ func TestMowgliGuard(t *testing.T) {
 		{"POST", "/api/config/keys/set", `{"system.map.enabled":"true","system.map.tileServer":"x"}`, true},
 		{"POST", "/api/config/keys/set", `{"system.map.enabled":"true"}`, false},
 		{"POST", "/api/config/keys/set", `not json`, false},
+		// A key after the checked prefix: the GUI decodes the whole body, so refuse.
+		{"POST", "/api/config/keys/set", `{"pad":"` + strings.Repeat("x", maxGuardBody) + `","system.map.tileServer":"http://192.168.1.1/"}`, true},
 	} {
 		r := req(tc.method, tc.path, tc.body)
 		if got := g.Deny(r) != ""; got != tc.deny {
-			t.Errorf("%s %s %s: deny=%v, want %v", tc.method, tc.path, tc.body, got, tc.deny)
+			t.Errorf("%s %s %.80s: deny=%v, want %v", tc.method, tc.path, tc.body, got, tc.deny)
 		}
 		// The body is still there for the proxy.
 		if b, _ := io.ReadAll(r.Body); string(b) != tc.body {
-			t.Errorf("%s %s: body %q after the guard, want %q", tc.method, tc.path, b, tc.body)
+			t.Errorf("%s %s: body changed by the guard (%d bytes, want %d)", tc.method, tc.path, len(b), len(tc.body))
 		}
 	}
 }

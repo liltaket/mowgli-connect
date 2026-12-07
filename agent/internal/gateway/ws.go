@@ -16,7 +16,10 @@ const (
 	wsReadTimeout  = 70 * time.Second
 	wsWriteTimeout = 10 * time.Second
 	wsMaxMessage   = 64 << 20
-	wsAuthRecheck  = 5 * time.Second // bound on how long an open socket outlives its authorization
+	// Browser to GUI carries subscriptions and joystick commands, all small. A low limit keeps a
+	// member from making the agent buffer many 64 MiB messages on a robot without much memory.
+	wsMaxClientMessage = 1 << 20
+	wsAuthRecheck      = 5 * time.Second // bound on how long an open socket outlives its authorization
 )
 
 // Headers gorilla sets itself on the upstream handshake.
@@ -81,7 +84,7 @@ func (g *Gateway) proxyWebSocket(w http.ResponseWriter, r *http.Request, sess *s
 		return // Upgrade already replied
 	}
 	defer client.Close()
-	client.SetReadLimit(wsMaxMessage)
+	client.SetReadLimit(wsMaxClientMessage)
 	upConn.SetReadLimit(wsMaxMessage)
 	_ = client.SetReadDeadline(time.Now().Add(wsReadTimeout))
 	client.SetPongHandler(func(string) error { return client.SetReadDeadline(time.Now().Add(wsReadTimeout)) })
