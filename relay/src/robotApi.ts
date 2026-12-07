@@ -228,17 +228,24 @@ export async function registerRobot(env: Env, request: Request, url: URL): Promi
 
 export async function robotSelf(env: Env, request: Request, url: URL): Promise<Response> {
   let a: VerifiedAssertion;
+  let robot: RobotRow | null;
   try {
-    a = await authenticate(env, request, url, async (iss) => {
+    a = await verifyAssertion(env, request, url, async (iss) => {
       const r = await env.DB.prepare("SELECT public_key FROM robots WHERE robot_id = ?").bind(iss).first<{ public_key: string }>();
       return r ? b64urlDecode(r.public_key) : null;
     });
+    robot = await loadRobot(env, a.robotId);
+    if (!robot) return json({ error: "unknown_robot" }, 404);
+    // Anyone can register an unclaimed robot (self-signed keys), so its polls must not cost a
+    // D1 write each: that would let one script use up the account's daily write quota. Its
+    // answer carries no members, hostname or tunnel token, and is bound to the request's own jti,
+    // so a replayed assertion gains nothing. The answer below is built from this row, so a robot
+    // claimed meanwhile still gets nothing secret until its next (single-use) poll.
+    if (robot.status === "claimed") await consumeJti(env, a);
   } catch (e) {
     if (e instanceof AssertionError) return assertionFailure(e, 404);
     throw e;
   }
-  const robot = await loadRobot(env, a.robotId);
-  if (!robot) return json({ error: "unknown_robot" }, 404);
 
   const now = nowSeconds();
   const info = parseAgentHeader(request.headers.get("MC-Agent"));

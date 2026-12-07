@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { call, newRobot, register, self, assertion, ORIGIN, testEnv } from "./helpers";
+import { call, newRobot, newUser, register, registerAndClaim, self, assertion, ORIGIN, testEnv } from "./helpers";
 import { nowSeconds } from "../src/util";
 
 async function detail(res: Response): Promise<string> {
@@ -26,15 +26,29 @@ describe("robot assertion verification", () => {
     expect(await detail(res)).toBe("bad_aud");
   });
 
-  it("rejects a replayed jti", async () => {
-    const robot = await newRobot();
-    expect((await register(robot)).status).toBe(200);
+  it("rejects a replayed jti from a claimed robot", async () => {
+    const { robot } = await registerAndClaim(await newUser());
     const auth = await assertion(robot, "GET", "/v1/robots/self");
     const first = await call("/v1/robots/self", { headers: { Authorization: auth } });
     expect(first.status).toBe(200);
     const replay = await call("/v1/robots/self", { headers: { Authorization: auth } });
     expect(replay.status).toBe(401);
     expect(await detail(replay)).toBe("replayed_jti");
+  });
+
+  it("writes nothing for an unclaimed robot's polls, whose answers hold no secrets", async () => {
+    const robot = await newRobot();
+    expect((await register(robot)).status).toBe(200);
+    const count = async () =>
+      (await testEnv.DB.prepare("SELECT COUNT(*) AS n FROM jti_seen WHERE robot_id = ?").bind(robot.robotId).first<{ n: number }>())!.n;
+    const before = await count();
+    for (let i = 0; i < 5; i++) {
+      const res = await self(robot);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { status: string; tunnelToken: unknown; members: unknown[]; hostname: unknown };
+      expect([body.status, body.tunnelToken, body.members, body.hostname]).toEqual(["unclaimed", null, [], null]);
+    }
+    expect(await count()).toBe(before);
   });
 
   it("rejects an expired assertion (beyond 30s skew)", async () => {

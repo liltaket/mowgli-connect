@@ -169,6 +169,7 @@ describe("robot connection status", () => {
     proto.connected = async () => false;
     try {
       const later = await get(`/open/${robot.robotId}`, user);
+      expect(later.headers.get("Refresh")).toBe("60"); // switched off: no fast polling of shared quotas
       expect(await later.text()).toContain("Your robot is offline");
       expect(await (await call("/", { headers: { Cookie: user.cookie } })).text()).toContain("Offline");
     } finally {

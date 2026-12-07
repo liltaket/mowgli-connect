@@ -16,15 +16,27 @@ export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Cookies by name. Only spaces and tabs are trimmed: String.trim() would also strip Unicode
+ * spaces, so a cookie a sibling site set as "\u2000__Host-…" (which browsers do not treat as a
+ * __Host- cookie, so it may carry Domain=) would be read as the real __Host- cookie. A name sent
+ * more than once is ambiguous and reads as empty, so a planted copy can never win.
+ */
 export function parseCookies(header: string | null): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
+  const seen = new Set<string>();
   for (const part of header.split(";")) {
     const i = part.indexOf("=");
     if (i < 0) continue;
-    const k = part.slice(0, i).trim();
-    const v = part.slice(i + 1).trim();
-    if (k && !(k in out)) out[k] = v;
+    const k = part.slice(0, i).replace(/^[ \t]+|[ \t]+$/g, "");
+    const v = part.slice(i + 1).replace(/^[ \t]+|[ \t]+$/g, "");
+    if (!k) continue;
+    if (seen.has(k)) out[k] = "";
+    else {
+      seen.add(k);
+      out[k] = v;
+    }
   }
   return out;
 }

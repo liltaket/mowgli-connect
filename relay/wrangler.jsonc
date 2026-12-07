@@ -4,7 +4,8 @@
   "name": "mowgli-connect-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
-  "observability": { "enabled": true },
+  // Pairing codes travel in some URLs (/claim?code=), so keep query strings out of the logs.
+  "observability": { "enabled": true, "redact_query_string": true },
 
   // Serve the relay on its own custom domain (must match RELAY_ORIGIN), e.g.:
   // "routes": [{ "pattern": "connect.example.com", "custom_domain": true }],

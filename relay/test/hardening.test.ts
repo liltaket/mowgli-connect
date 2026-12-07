@@ -265,3 +265,26 @@ describe("release watch", () => {
     expect(await testEnv.DB.prepare("SELECT 1 FROM settings WHERE key = 'agent_image_latest'").first()).toBeNull();
   });
 });
+
+describe("cookie parsing", () => {
+  it("does not let a cookie with a Unicode-space prefix stand in for a __Host- cookie", async () => {
+    const { parseCookies } = await import("../src/util");
+    const name = "__Host-mcr_session";
+    expect(parseCookies(`\u2000${name}=planted; ${name}=real`)[name]).toBe("real"); // the planted one has another name
+    expect(parseCookies(`\u00a0${name}=planted`)[name]).toBeUndefined();
+    expect(parseCookies(`${name}=a; ${name}=b`)[name]).toBe("");
+    expect(parseCookies(` \t${name}=ok ; other=1`)).toEqual({ [name]: "ok", other: "1" });
+  });
+
+  it("never signs a request in as the account whose session cookie a sibling site planted", async () => {
+    const { getSessionUser } = await import("../src/session");
+    const attacker = await newUser();
+    const victim = await newUser();
+    const as = async (cookie: string) =>
+      (await getSessionUser(testEnv, new Request(`${ORIGIN}/claim`, { headers: { Cookie: cookie } })))?.id ?? null;
+    // Sent first because its Path is longer; read as a different name, so the victim's wins.
+    expect(await as(`\u2000${attacker.cookie}; ${victim.cookie}`)).toBe(victim.id);
+    // A browser that strips the space sends two cookies of the same name: signed out, not the attacker.
+    expect(await as(`${attacker.cookie}; ${victim.cookie}`)).toBe(null);
+  });
+});
