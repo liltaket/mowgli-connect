@@ -100,6 +100,7 @@ inspect)
 		esac
 		;;
 	'{{.Config.Image}}') echo "$img" ;;
+	*working_dir*) cat "$FAKE/workdir" 2>/dev/null || echo "<no value>" ;;
 	'{{.Image}}') echo "sha256:$(printf '%s' "$img" | cksum | cut -d' ' -f1)" ;;
 	*) echo "$img (running)" ;;
 	esac

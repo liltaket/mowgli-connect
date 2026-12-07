@@ -328,6 +328,38 @@ t_update_paused() {
 	rm -f "$FAKE/running" # the agent is not running: it cannot hold the update back
 	upd cron
 	check "no agent: updates anyway" eq "$(running)" "$REPO@$D2"
+
+	installed update-pause-cap
+	release "$D2" 2
+	echo paused >"$FAKE/updates"
+	upd cron
+	check "pause: start recorded" eq "$(grep -c '^[0-9][0-9]*$' "$DIR/update-state/paused-since")" 1
+	echo $(($(date -u +%s) - 15 * 86400)) >"$DIR/update-state/paused-since"
+	upd cron
+	check "pause older than 14 days: updates anyway" eq "$(running)" "$REPO@$D2"
+	check "pause older than 14 days: logged" contains "$DIR/update-state/update.log" "paused for more than 14 days"
+	echo active >"$FAKE/updates"
+	upd cron
+	check "active resets the pause count" eq "$(test -e "$DIR/update-state/paused-since" && echo kept || echo gone)" gone
+}
+
+t_install_guards() {
+	setup relay-path
+	publish "$D1"
+	sign "$D1" "$SAN_MAIN"
+	install_robot --auto-update yes --relay https://relay.example.com/x
+	check "relay with a path: refused" contains "$T/install.out" "with no path"
+	install_robot --auto-update yes --relay https://relay.example.com//
+	check "relay with trailing slashes: accepted" eq "$?" 0
+	check "relay stored as an origin" contains "$DIR/.env" "^MC_RELAY_URL='https://relay.example.com'$"
+
+	installed other-install
+	echo /home/someone-else/mowgli-connect >"$FAKE/workdir"
+	install_robot --auto-update yes
+	check "install from another directory: refused" contains "$T/install.out" "already installed from /home/someone-else/mowgli-connect"
+	echo "$DIR" >"$FAKE/workdir"
+	install_robot --auto-update yes
+	check "rerun from the same directory: accepted" eq "$?" 0
 }
 
 t_update_refused() {
@@ -972,6 +1004,7 @@ all)
 	t_release_tag_accepted
 	t_update_ok
 	t_update_paused
+	t_install_guards
 	t_update_refused
 	t_rollback
 	t_settle
