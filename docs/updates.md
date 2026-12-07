@@ -245,7 +245,10 @@ agent (`docker exec -u 65532:65532 mowgli-connect connect-agent updates`, which 
 it is paused, the update is skipped and the status says `paused`. `install.sh` is never held back.
 
 The pause only ever holds back. A relay that someone took over can therefore do no more with it
-than delay a fix. For the same reason it fails open: if the agent cannot be asked (it is not
+than delay a fix, and for at most 14 days: `update.sh` records when the robot first saw the pause
+(`update-state/paused-since`) and updates anyway after that, because the answer comes from the
+running agent, and an agent someone took over could otherwise keep its own fix away. Release the
+pause and press it again to start a new 14 days only if you mean to. For the same reason it fails open: if the agent cannot be asked (it is not
 running, or it is from before this command), the update goes ahead, so a broken agent can still be
 fixed. A robot learns of the pause at its next sync (3 minutes), so press it as soon as an alert
 arrives: the nightly update runs at a fixed time on each robot.

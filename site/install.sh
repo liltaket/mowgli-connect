@@ -151,7 +151,10 @@ command -v docker >/dev/null 2>&1 || die "Docker is not installed (MowgliNext ro
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 ('docker compose') is required"
 docker info >/dev/null 2>&1 || die "cannot talk to Docker; run as a user in the docker group, or with sudo"
 case $(uname -m) in x86_64 | amd64 | aarch64 | arm64) ;; *) die "unsupported CPU $(uname -m) (amd64 or arm64 only)" ;; esac
+while :; do case $RELAY in */) RELAY=${RELAY%/} ;; *) break ;; esac; done
 case $RELAY in https://*) ;; *) die "--relay must be an https:// URL" ;; esac
+# The agent accepts only an origin; with a path it would not start, and the robot would be offline.
+case $RELAY in https://*/*) die "--relay must be an origin like https://mow.hjorth.dev, with no path" ;; esac
 case $RELAY$IMAGE in *[!A-Za-z0-9:/._@-]*) die "--relay and --image may not contain spaces or quotes" ;; esac
 case $DIR in *[!A-Za-z0-9/._-]*) die "--dir may contain only letters, digits, '/', '.', '_' and '-'" ;; esac
 case $DNS in auto | public | system) ;; *) die "--dns must be auto, public or system" ;; esac
@@ -233,6 +236,13 @@ mkdir -p "$DIR"
 # Absolute, so the nightly update (which starts in the home directory) finds the same project.
 DIR=$(cd "$DIR" && pwd -P)
 case $DIR in *[!A-Za-z0-9/._-]*) die "the install directory $DIR has characters the update job cannot use" ;; esac
+# One robot, one install: a second one (another user's home, or with and without sudo) would share
+# the container, and the other install's nightly job would recreate it with its own settings.
+other=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' mowgli-connect 2>/dev/null || true)
+case $other in /*) ;; *) other="" ;; esac # an absolute path, or no compose label ("<no value>")
+if [ -n "$other" ] && [ "$(cd "$other" 2>/dev/null && pwd -P || echo "$other")" != "$DIR" ]; then
+	die "Mowgli Connect is already installed from $other. Run the installer as the user who installed it (with or without sudo as then), or pass --dir $other"
+fi
 if [ -f "$DIR/compose.yaml" ] && [ "$YES" != yes ] && [ -t 0 ]; then
 	printf 'Replace the existing %s/compose.yaml (the robot keeps its identity and pairing)? [y/N]: ' "$DIR"
 	read -r reply
@@ -742,10 +752,29 @@ fi
 # away from a robot whose agent is broken. Installing (install.sh) is never held back. It runs as
 # the agent's user: root in the container has no capabilities (cap_drop: ALL), so it could not
 # read the agent's /data.
-if [ "$MODE" != install ] && hold=$(tmo 20 "$DOCKER" exec --user 65532:65532 "$NAME" connect-agent updates 2>/dev/null) && [ "$hold" = paused ]; then
-	set_status paused "agent updates are paused by the relay's operator; the running version stays"
-	log "update paused by the relay's operator"
-	exit 0
+# A pause holds for at most PAUSE_MAX_DAYS, counted from when this robot first saw it: the answer
+# comes from the running agent, so an agent that someone took over could otherwise keep its own
+# fix away for ever. Only an "active" answer resets the count.
+PAUSE_MAX_DAYS=14
+if [ "$MODE" != install ]; then
+	hold=$(tmo 20 "$DOCKER" exec --user 65532:65532 "$NAME" connect-agent updates 2>/dev/null) || hold=""
+	case $hold in
+	paused)
+		since=$(cat "$STATE/paused-since" 2>/dev/null || true)
+		case $since in '' | *[!0-9]*)
+			since=$(date -u +%s)
+			echo "$since" >"$STATE/paused-since"
+			;;
+		esac
+		if [ $(($(date -u +%s) - since)) -lt $((PAUSE_MAX_DAYS * 86400)) ]; then
+			set_status paused "agent updates are paused by the relay's operator; the running version stays"
+			log "update paused by the relay's operator"
+			exit 0
+		fi
+		log "updates have been paused for more than $PAUSE_MAX_DAYS days on this robot: updating anyway"
+		;;
+	active) rm -f "$STATE/paused-since" ;;
+	esac
 fi
 
 log "checking $TARGET"
