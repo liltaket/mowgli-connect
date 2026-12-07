@@ -39,6 +39,10 @@ export function robotHostname(label: string, zone: string): string {
 const RESERVED_LABELS = new Set(
   ("www api app auth login logout signin account accounts admin connect relay mow mail smtp imap pop mx ns ns1 ns2 " +
     "ftp cdn static assets dash dashboard status support help docs blog shop git dev test staging robots robot " +
+    // The robot zone may be someone's own domain, with mail and other sites: names that mail
+    // clients, key lookups and browsers look for by convention, and common personal services.
+    "autoconfig autodiscover mta-sts openpgpkey webmail email smtp2 pop3 wpad isatap vpn remote home nas " +
+    "cloud files photos calendar cal dav vault sso id oauth pay billing type " +
     // Example names used in the documentation, so they never point at somebody's robot.
     "example hedgehog")
     .split(" "),
@@ -217,6 +221,14 @@ export class CloudflareTunnelProvisioner implements TunnelProvisioner {
     return mine[0] ?? null;
   }
 
+  /** Whether a `<id>.cfargotunnel.com` target is a tunnel of this account that is not deleted. */
+  private async liveTunnel(target: string): Promise<boolean> {
+    const id = target.toLowerCase().replace(/\.cfargotunnel\.com$/, "");
+    if (!/^[0-9a-f-]{1,64}$/.test(id)) return true; // not a tunnel id we understand: leave it alone
+    const t = await this.call<CfTunnel>("GET", `/accounts/${this.cfg.accountId}/cfd_tunnel/${id}`, undefined, [404]);
+    return t !== null && !t.deleted_at;
+  }
+
   async provision(robotId: string, label?: string): Promise<ProvisionedTunnel> {
     const acct = this.cfg.accountId;
     const hostname = robotHostname(checkedLabel(robotId, label), this.cfg.robotZone);
@@ -239,6 +251,12 @@ export class CloudflareTunnelProvisioner implements TunnelProvisioner {
     const content = `${tunnel.id}.cfargotunnel.com`;
     const dnsBody = { type: "CNAME", name: hostname, content, proxied: true, ttl: 1 };
     const existing = await this.findDns(hostname);
+    if (existing && existing.content.toLowerCase() !== content.toLowerCase() && (await this.liveTunnel(existing.content))) {
+      // The name routes to another tunnel that still exists: someone else's (another robot's,
+      // or one the zone's owner set up). Never take it over, or later delete it on unlink. A
+      // record for a deleted tunnel is stale and is repaired below.
+      throw new HostnameInUseError(`${hostname} routes to another tunnel`);
+    }
     let dnsRecordId: string;
     if (!existing) {
       const rec = await this.call<CfDnsRecord>("POST", `/zones/${this.cfg.zoneId}/dns_records`, dnsBody);

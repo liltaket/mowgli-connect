@@ -29,6 +29,11 @@ function cfDouble(opts: { tunnels?: any[]; dns?: any[]; failDeleteTunnel?: boole
       tunnels.push(t);
       return ok(t);
     }
+    const byId = /^\/accounts\/ACCT\/cfd_tunnel\/([^/]+)$/.exec(path);
+    if (method === "GET" && byId) {
+      const t = tunnels.find((x) => x.id === byId[1]);
+      return t ? ok(t) : new Response(JSON.stringify({ success: false, errors: [{ code: 1003, message: "not found" }], result: null }), { status: 404 });
+    }
     if (method === "PUT" && /\/configurations$/.test(path)) return ok({});
     if (method === "GET" && /\/token$/.test(path)) return ok("TOKEN-VALUE");
     if (method === "GET" && path === "/zones/ZONE/dns_records") return ok(dns);
@@ -95,15 +100,28 @@ describe("CloudflareTunnelProvisioner", () => {
     expect(seen.find((s) => s.path.startsWith("/zones/ZONE/dns_records"))!.path).toContain("name.exact=abcdefghijklmnop.robots.example.com");
   });
 
-  it("repairs a DNS record that points elsewhere", async () => {
+  it("repairs a DNS record that points at a deleted tunnel", async () => {
     const { seen, fetchFn } = cfDouble({
-      dns: [{ id: "dns-9", type: "CNAME", name: "abcdefghijklmnop.robots.example.com", content: "stale.cfargotunnel.com", proxied: false }],
+      dns: [
+        { id: "dns-9", type: "CNAME", name: "abcdefghijklmnop.robots.example.com", content: "0b1c2d3e-0000-4000-8000-00000000dead.cfargotunnel.com", proxied: false },
+      ],
     });
     await new CloudflareTunnelProvisioner(cfg(fetchFn)).provision("abcdefghijklmnop");
     const patch = seen.find((s) => s.method === "PATCH")!;
     expect(patch.path).toBe("/zones/ZONE/dns_records/dns-9");
     expect(patch.body.content).toBe("tun-1.cfargotunnel.com");
     expect(patch.body.proxied).toBe(true);
+  });
+
+  it("never takes over a name that routes to another live tunnel (someone else's)", async () => {
+    const { seen, fetchFn } = cfDouble({
+      tunnels: [{ id: "0b1c2d3e-0000-4000-8000-000000000001", name: "home-nas", deleted_at: null }],
+      dns: [{ id: "nas", type: "CNAME", name: "garden-shed.robots.example.com", content: "0b1c2d3e-0000-4000-8000-000000000001.cfargotunnel.com", proxied: true }],
+    });
+    await expect(new CloudflareTunnelProvisioner(cfg(fetchFn)).provision("abcdefghijklmnop", "garden-shed")).rejects.toBeInstanceOf(
+      HostnameInUseError,
+    );
+    expect(seen.filter((s) => s.path.startsWith("/zones/") && s.method !== "GET")).toEqual([]);
   });
 
   it("never touches a name that is used by something other than a tunnel (security review G-01)", async () => {

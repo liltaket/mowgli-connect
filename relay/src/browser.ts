@@ -498,7 +498,9 @@ ${help}${retry}</div>`
 <p>It is not connected right now, for example because it is switched off or out of Wi-Fi range. This page opens it by itself when it is back.</p>
 ${help}${retry}</div>`,
         503,
-        { "Retry-After": "5", Refresh: "5" },
+        // Every refresh is a Worker request and a Cloudflare API call, on quotas the relay shares:
+        // check often while a robot is being set up, and only once a minute for one that is off.
+        setup ? { "Retry-After": "5", Refresh: "5" } : firstTime ? { "Retry-After": "15", Refresh: "15" } : { "Retry-After": "60", Refresh: "60" },
         pageUser(env, user),
       );
     }
