@@ -1,8 +1,9 @@
 name: Uptime
 
-# Every 30 minutes: is the relay up, and is the site up? The relay alerts about its own problems
-# (cron); this catches the case where it cannot run at all. Alerts go to ntfy on a change only:
-# once when something goes down, once when it is back. NTFY_URL is a repository secret.
+# Every 30 minutes: is the relay up, and is the project site (which the relay serves) up? The relay
+# alerts about its own problems (cron); this catches the case where it cannot run at all. Alerts go
+# to ntfy on a change only: once when something goes down, once when it is back. NTFY_URL is a
+# repository secret.
 on:
   schedule:
     - cron: "*/30 * * * *"
@@ -25,7 +26,7 @@ jobs:
         id: check
         run: |
           down=""
-          for url in https://connect.bronc.app/ https://bronc.app/; do
+          for url in https://mow.hjorth.dev/ https://mow.hjorth.dev/about; do
             ok=no
             for try in 1 2 3; do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
@@ -49,5 +50,5 @@ jobs:
             echo "::error::down:$DOWN"
             exit 1
           fi
-          [ "$prev" = failure ] && send "Back up: connect.bronc.app and bronc.app answer again." white_check_mark
+          [ "$prev" = failure ] && send "Back up: mow.hjorth.dev and mow.hjorth.dev/about answer again." white_check_mark
           echo "all up"
