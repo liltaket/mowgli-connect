@@ -250,7 +250,9 @@ Reserved prefix `/_connect/`, never proxied:
 - `POST /_connect/session` `{"grant":"<jws>"}` — requires `Origin == https://<hostname>`.
   Verifies grant → sets `__Host-mc_session=<random 256-bit>; HttpOnly; Secure; SameSite=Lax; Path=/`.
   Session: absolute lifetime 12 h, bound to `sub`, `role`, `epoch`.
-- `POST /_connect/logout` — Origin check, deletes session.
+- `POST /_connect/logout` — Origin check, deletes session and clears the cookie (`204`). If the
+  session table cannot be saved the session is still deleted, but the answer is
+  `500 {"error":"logout_not_saved"}`, since the session would return after a restart.
 - `GET /_connect/whoami` — `{sub,name,role,expiresAt}` or 401.
 - `GET /_connect/healthz` — `204`, no body (quick-tunnel self-check).
 - `GET /_connect/ws.js` — the WebSocket decompression script (public, no secrets).
