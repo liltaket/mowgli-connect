@@ -373,7 +373,7 @@ func TestUpstreamCannotPlantSessionCookie(t *testing.T) {
 // name) are dropped (review 10).
 func TestUpstreamCookiesStayOnThisHost(t *testing.T) {
 	h := http.Header{}
-	for _, v := range []string{"a=1; Domain=bronc.app; Path=/", "b=2;domain=.bronc.app;Max-Age=9", "=__Host-mcr_session=x; Path=/", "c=3; Secure"} {
+	for _, v := range []string{"a=1; Domain=hjorth.dev; Path=/", "b=2;domain=.hjorth.dev;Max-Age=9", "=__Host-mcr_session=x; Path=/", "c=3; Secure"} {
 		h.Add("Set-Cookie", v)
 	}
 	hardenResponse(h)
