@@ -115,7 +115,7 @@ delegating to an AI agent: [docs/agent-delegation.md](docs/agent-delegation.md).
 | [`delegate/`](delegate) | `mc-delegate`, a CLI and MCP server that lets an AI agent act for you with limited, revocable rights ([docs/agent-delegation.md](docs/agent-delegation.md)). Off on the relay until `DELEGATION_USERS` is set. |
 | [`docs/`](docs) | [Install guide](docs/install.md), [signed updates](docs/updates.md), [architecture](docs/architecture.md), [protocol](docs/protocol.md), [test report](docs/test-report.md), and [research](docs/research) (T3 Connect analysis, GUI traffic, Cloudflare pricing, licensing, security reviews). |
 | [`sim/`](sim/README.md) | Test tools: fake Foxglove/ROS robot feeding the real GUI, WebSocket traffic meter. Not for production. **`sim/foxglove-sim` contains code and schemas copied from MowgliNext and stays under MowgliNext's license** (GPLv3 + its commercial clause, see `sim/foxglove-sim/LICENSE`); it is never shipped with the agent or relay. Move it to its own repo before any commercial use. |
-| [`site/`](site) | The project site, published to GitHub Pages by `.github/workflows/pages.yml`. Also hosts `install.sh`. |
+| [`site/`](site) | The project site and `install.sh`, served by the relay at <https://mow.hjorth.dev/about> and <https://mow.hjorth.dev/install.sh>. |
 
 The agent image is published as `ghcr.io/liltaket/mowgli-connect-agent` (linux/amd64 + linux/arm64),
 signed keyless by its release workflow; robots installed with `install.sh` run only verified
