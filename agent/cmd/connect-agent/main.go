@@ -268,7 +268,9 @@ func run() error {
 			return
 		}
 		current, appliedIssuer = s, issuer
-		gw.UpdateState(toGatewayState(s, issuer, log))
+		if err := gw.UpdateState(toGatewayState(s, issuer, log)); err != nil {
+			log.Error("sessions the relay state revoked are not saved: they return after a restart", "err", err)
+		}
 		if s.Status == "claimed" && (quick || s.TunnelToken != "") {
 			if quick {
 				sup.Set(tunnel.Spec{QuickURL: "http://" + cfg.listen})

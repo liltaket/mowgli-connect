@@ -163,17 +163,20 @@ func New(cfg Config) *Gateway {
 	return g
 }
 
-// UpdateState applies a new relay snapshot and drops sessions it no longer authorizes.
-func (g *Gateway) UpdateState(s State) {
+// UpdateState applies a new relay snapshot and drops sessions it no longer authorizes. The error
+// reports a failure to save the shortened session table: the sessions are gone from memory, but
+// a restart before the next successful save would bring them back.
+func (g *Gateway) UpdateState(s State) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.state = s
-	g.purgeLocked()
+	return g.purgeLocked()
 }
 
 // purgeLocked deletes sessions the current state rejects. Staleness is deliberately not a
 // reason: a stale snapshot suspends sessions until the next successful sync, it does not end them.
-func (g *Gateway) purgeLocked() {
+// It returns the error from saving the session table when sessions were removed.
+func (g *Gateway) purgeLocked() error {
 	changed := false
 	for k, sess := range g.sessions {
 		if !g.authorizedLocked(sess) {
@@ -182,8 +185,9 @@ func (g *Gateway) purgeLocked() {
 		}
 	}
 	if changed {
-		_ = g.persistLocked()
+		return g.persistLocked()
 	}
+	return nil
 }
 
 // MarkFresh records a successful relay sync (the state passed to UpdateState is current).
@@ -418,7 +422,9 @@ func (g *Gateway) redeemGrant(token string) (string, *session, error) {
 		return "", nil, grantError("too many recent grants")
 	}
 	g.jtis[c.Jti] = exp.Add(ClockSkew)
-	g.purgeLocked()
+	if err := g.purgeLocked(); err != nil {
+		return "", nil, grantError("cannot record session: " + err.Error())
+	}
 	g.evictOldestOfLocked(c.Sub, maxSessionsPerMember-1)
 	if len(g.sessions) >= maxSessions {
 		return "", nil, grantError("too many sessions")

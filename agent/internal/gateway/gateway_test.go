@@ -2,16 +2,19 @@ package gateway
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -455,6 +458,83 @@ func TestSessionsSurviveRestartButNotRevocation(t *testing.T) {
 	f.gw.MarkFresh()
 	if r := f.req("GET", "/api/system/info", h, ""); r.StatusCode != 401 {
 		t.Fatalf("revoked session resurrected: %d", r.StatusCode)
+	}
+}
+
+// lockedBuffer is a log sink that handler goroutines and the test can both touch.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// persistFixture logs in with a session file whose directory is then removed, so every later
+// save fails. It returns the session token and what the gateway logged.
+func persistFixture(t *testing.T) (f *fixture, tok string, logs *lockedBuffer) {
+	f = newFixture(t, MowgliPolicy{})
+	dir := t.TempDir() + "/data"
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	logs = &lockedBuffer{}
+	f.gw.cfg.Logger = slog.New(slog.NewTextHandler(logs, nil))
+	f.gw.cfg.SessionFile = dir + "/sessions.json"
+	tok, _ = f.login(f.grant(nil))
+	if tok == "" {
+		t.Fatal("login failed")
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	return f, tok, logs
+}
+
+// If the session table cannot be saved after a logout, the session is still gone from memory,
+// but the caller is told, because the session would return after a restart.
+func TestLogoutReportsFailedSave(t *testing.T) {
+	f, tok, logs := persistFixture(t)
+	r := f.req("POST", "/_connect/logout", map[string]string{"Cookie": cookie(tok), "Origin": "https://" + testHost}, "")
+	if r.StatusCode != 500 {
+		t.Fatalf("logout with a failing save: %d, want 500", r.StatusCode)
+	}
+	cleared := false
+	for _, c := range r.Cookies() {
+		cleared = cleared || (c.Name == CookieName && c.Value == "" && c.MaxAge < 0)
+	}
+	if !cleared {
+		t.Fatal("session cookie not cleared")
+	}
+	if r := f.req("GET", "/api/system/info", map[string]string{"Cookie": cookie(tok)}, ""); r.StatusCode != 401 {
+		t.Fatalf("session usable after logout: %d", r.StatusCode)
+	}
+	if !strings.Contains(logs.String(), "logout not saved") {
+		t.Fatalf("failed save not logged: %q", logs.String())
+	}
+}
+
+// A state change that ends sessions reports a failed save, and one that ends none does not.
+func TestUpdateStateReportsFailedSave(t *testing.T) {
+	f, tok, _ := persistFixture(t)
+	if err := f.gw.UpdateState(f.state); err != nil {
+		t.Fatalf("no session ended, but: %v", err)
+	}
+	f.state.Epoch = 9
+	if err := f.gw.UpdateState(f.state); err == nil {
+		t.Fatal("sessions ended but the failed save was not reported")
+	}
+	if r := f.req("GET", "/api/system/info", map[string]string{"Cookie": cookie(tok)}, ""); r.StatusCode != 401 {
+		t.Fatalf("session usable after the epoch bump: %d", r.StatusCode)
 	}
 }
 

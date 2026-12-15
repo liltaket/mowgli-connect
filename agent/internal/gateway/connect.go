@@ -134,14 +134,22 @@ func (g *Gateway) serveConnect(w http.ResponseWriter, r *http.Request, st State)
 			writeJSON(w, http.StatusForbidden, map[string]string{"error": "bad_origin"})
 			return
 		}
+		var saveErr error
 		if c, err := r.Cookie(CookieName); err == nil {
 			key := sha256.Sum256([]byte(c.Value))
 			g.mu.Lock()
 			delete(g.sessions, key)
-			_ = g.persistLocked()
+			saveErr = g.persistLocked()
 			g.mu.Unlock()
 		}
+		// The session is gone from memory and the cookie is cleared either way; a failed save is
+		// reported, because the session would return after a restart.
 		http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+		if saveErr != nil {
+			g.cfg.Logger.Error("logout not saved: the session returns after a restart", "err", saveErr)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "logout_not_saved"})
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	case r.URL.Path == "/_connect/whoami" && r.Method == http.MethodGet:
 		s := g.sessionFrom(r)
